@@ -1,0 +1,24 @@
+:root {
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* FlowBuilder-inspired Midnight Navy & Translucent Cobalt Glass Palette */
+  --nexora-bg: #02050e;
+  --nexora-bg-deep: #061333;
+  --nexora-secondary: #050d22;
+  --nexora-elevated: #091636;
+  --nexora-card: #0c1e4a;
+  --nexora-glass: rgba(16, 46, 108, 0.62);
+
+  --nexora-blue: #4b7bf5;
+  --nexora-bright-blue: #7eb2ff;
+  --nexora-royal: #2753d8;
+
+  --nexora-text-primary: #ffffff;
+  --nexora-text-secondary: #98afd6;
+  --nexora-text-muted: #637ca6;
+
+  --nexora-border-subtle: rgba(96, 150, 255, 0.2);
+  --nexora-border-blue: rgba(110, 165, 255, 0.34);
+  --nexora-cta-gradient: linear-gradient(135deg, #5484ff 0%, #3964f2 100%);
+}
