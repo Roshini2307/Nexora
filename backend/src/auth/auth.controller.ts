@@ -55,7 +55,7 @@ export class AuthController {
    */
   private getCookieOptions(httpOnly: boolean, maxAge?: number) {
     const secure =
-      this.config.get<string>('COOKIE_SECURE') === 'true';
+      this.config.get<boolean>('COOKIE_SECURE') === true;
 
     return {
       httpOnly,
