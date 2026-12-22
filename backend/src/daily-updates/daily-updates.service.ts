@@ -232,6 +232,8 @@ export class DailyUpdatesService {
     });
     if (!existing) throw new NotFoundException('Daily work update not found.');
 
+    await this.tasksService.assertTaskEditAccess(reviewer, existing.taskId);
+
     const updated = await this.prisma.dailyWorkUpdate.update({
       where: { id: updateId },
       data: {

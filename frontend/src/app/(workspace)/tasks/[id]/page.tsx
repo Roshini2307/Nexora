@@ -35,7 +35,7 @@ import {
 } from '@/components/ui/status-badge';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { API_BASE, apiFetch, ensureCsrfToken } from '@/lib/api';
+import { API_BASE, apiFetch, downloadWithAuth, ensureCsrfToken } from '@/lib/api';
 import { cn, formatDate, formatDateTime } from '@/lib/utils';
 import type {
   ActivityLogRecord,
@@ -127,6 +127,13 @@ export default function TaskDetailPage() {
         body: JSON.stringify({ priority }),
       }),
     onSuccess: refreshAll,
+    onError: (err) => {
+      toast({
+        title: 'Priority update failed',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    },
   });
 
   const assignMutation = useMutation({
@@ -139,6 +146,13 @@ export default function TaskDetailPage() {
       refreshAll();
       toast({ title: 'Assignee updated', variant: 'success' });
     },
+    onError: (err) => {
+      toast({
+        title: 'Reassignment failed',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    },
   });
 
   const addSubtaskMutation = useMutation({
@@ -150,6 +164,13 @@ export default function TaskDetailPage() {
     onSuccess: () => {
       setSubtaskTitle('');
       refreshAll();
+    },
+    onError: (err) => {
+      toast({
+        title: 'Could not add subtask',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
     },
   });
 
@@ -222,6 +243,13 @@ export default function TaskDetailPage() {
       setReviewTarget(null);
       setReviewNote('');
     },
+    onError: (err) => {
+      toast({
+        title: 'Review failed',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    },
   });
 
   const commentMutation = useMutation({
@@ -233,6 +261,13 @@ export default function TaskDetailPage() {
     onSuccess: () => {
       setCommentBody('');
       refreshAll();
+    },
+    onError: (err) => {
+      toast({
+        title: 'Could not post comment',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
     },
   });
 
@@ -959,13 +994,26 @@ export default function TaskDetailPage() {
                     key={att.id}
                     className="flex items-center justify-between gap-2 rounded-xl border border-blue-400/20 bg-[#050E26]/75 px-3 py-2 text-xs"
                   >
-                    <a
-                      href={`${API_BASE}/attachments/${att.id}/download`}
-                      className="flex items-center gap-2 truncate text-white hover:text-nexora-brightBlue"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadWithAuth(
+                          `/attachments/${att.id}/download`,
+                          att.filename,
+                        ).catch((err) =>
+                          toast({
+                            title: 'Download failed',
+                            description:
+                              err instanceof Error ? err.message : 'Error',
+                            variant: 'error',
+                          }),
+                        )
+                      }
+                      className="flex items-center gap-2 truncate text-white hover:text-nexora-brightBlue text-left flex-1 min-w-0"
                     >
                       <Download className="h-3.5 w-3.5 shrink-0 text-nexora-brightBlue" />
                       <span className="truncate">{att.filename}</span>
-                    </a>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteAttachment(att.id)}

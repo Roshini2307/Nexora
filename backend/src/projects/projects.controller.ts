@@ -32,11 +32,19 @@ export class ProjectsController {
     @Query('status') status?: ProjectStatus,
     @Query('search') search?: string,
     @Query('includeArchived') includeArchived?: string,
+    @Query('sortBy') sortBy?: 'name' | 'dueDate' | 'updatedAt' | 'createdAt',
+    @Query('sortOrder') sortOrder?: 'asc' | 'desc',
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     return this.projectsService.list(user, {
       status,
       search,
       includeArchived: includeArchived === 'true',
+      sortBy,
+      sortOrder,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
     });
   }
 

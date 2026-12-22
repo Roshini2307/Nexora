@@ -41,6 +41,18 @@ export class TasksController {
     @Query('mine') mine?: string,
     @Query('overdue') overdue?: string,
     @Query('search') search?: string,
+    @Query('sortBy')
+    sortBy?:
+      | 'dueDate'
+      | 'priority'
+      | 'status'
+      | 'progress'
+      | 'updatedAt'
+      | 'createdAt'
+      | 'title',
+    @Query('sortOrder') sortOrder?: 'asc' | 'desc',
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     return this.tasksService.list(user, {
       type,
@@ -52,6 +64,10 @@ export class TasksController {
       mine: mine === 'true',
       overdue: overdue === 'true',
       search,
+      sortBy,
+      sortOrder,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
     });
   }
 

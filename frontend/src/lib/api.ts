@@ -85,4 +85,34 @@ export async function apiFetch<T>(
   return data as T;
 }
 
+export async function downloadWithAuth(
+  pathOrUrl: string,
+  fallbackFilename: string,
+): Promise<void> {
+  const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${API_BASE}${pathOrUrl}`;
+  const response = await fetch(url, {
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      const err = await response.json().catch(() => ({}));
+      throw new ApiError(
+        err.message ? String(err.message) : `Download failed (${response.status})`,
+        response.status,
+      );
+    }
+    throw new ApiError(`Download failed (${response.status})`, response.status);
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = fallbackFilename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
 export { API_BASE };

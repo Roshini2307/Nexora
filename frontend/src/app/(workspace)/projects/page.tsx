@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, FolderKanban, Plus, Search, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,15 +17,21 @@ import { apiFetch } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import type { ProjectRecord, ProjectStatus, UserSummary } from '@/types/nexora';
 
-export default function ProjectsPage() {
+function ProjectsContent() {
   const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const urlSearch = searchParams.get('search') ?? '';
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const canCreate = user?.role === 'ADMIN' || user?.role === 'MANAGER';
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(urlSearch);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [createOpen, setCreateOpen] = useState(false);
+
+  useEffect(() => {
+    setSearch(urlSearch);
+  }, [urlSearch]);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -224,6 +231,14 @@ export default function ProjectsPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (startDate && dueDate && dueDate < startDate) {
+              toast({
+                title: 'Invalid schedule',
+                description: 'Project due date cannot precede start date.',
+                variant: 'error',
+              });
+              return;
+            }
             createMutation.mutate();
           }}
           className="space-y-4"
@@ -328,5 +343,13 @@ export default function ProjectsPage() {
         </form>
       </Modal>
     </div>
+  );
+}
+
+export default function ProjectsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-72" />}>
+      <ProjectsContent />
+    </Suspense>
   );
 }

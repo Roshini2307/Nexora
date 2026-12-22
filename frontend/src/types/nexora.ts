@@ -238,3 +238,92 @@ export interface ActivityLogRecord {
   createdAt: string;
   actor: UserSummary | null;
 }
+
+export type MonitoringReportType = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+export type MonitoringReportStatus = 'PENDING' | 'COMPLETED' | 'FALLBACK' | 'FAILED';
+
+export interface AiMonitoringScheduleSettings {
+  enabled: boolean;
+  dailyEnabled: boolean;
+  dailyHourUtc: number;
+  weeklyEnabled: boolean;
+  weeklyDayOfWeek: number;
+  weeklyHourUtc: number;
+  monthlyEnabled: boolean;
+  monthlyDayOfMonth: number;
+  monthlyHourUtc: number;
+  employeeCanView: boolean;
+  lastMonitoredAt: string | null;
+}
+
+export interface AiMonitoringMetrics {
+  totalTasks: number;
+  projectTasksCount: number;
+  independentTasksCount: number;
+  completedCount: number;
+  completedInPeriodCount: number;
+  inProgressCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  blockedCount: number;
+  createdInPeriodCount: number;
+  statusChangesInPeriodCount: number;
+  assignmentsInPeriodCount: number;
+  dailyUpdatesInPeriodCount: number;
+  blockersReportedCount: number;
+  activeProjectsCount: number;
+  totalProjectsCount: number;
+  progressingProjectsCount: number;
+  delayedMilestonesCount: number;
+}
+
+export interface AiMonitoringReportContent {
+  meta: {
+    scope: 'WORKSPACE' | 'SCOPED';
+    analysisSource: 'OPENAI' | 'DETERMINISTIC_FALLBACK';
+    model: string | null;
+    generatedByName: string;
+  };
+  metrics: AiMonitoringMetrics;
+  analysis: {
+    executiveSummary: string;
+    sections: Array<{ heading: string; items: string[] }>;
+    highlights: string[];
+    risksAndAttention: string[];
+    recommendations: string[];
+    analysisSource: 'OPENAI' | 'DETERMINISTIC_FALLBACK';
+    model: string | null;
+  };
+}
+
+export interface AiMonitoringReportRecord {
+  id: string;
+  workspaceId: string;
+  reportType: MonitoringReportType;
+  periodStart: string;
+  periodEnd: string;
+  content: AiMonitoringReportContent;
+  summaryText: string;
+  status: MonitoringReportStatus;
+  triggerSource: 'MANUAL' | 'SCHEDULED';
+  generatedById: string | null;
+  generatedBy?: { id: string; name: string; email: string } | null;
+  errorMessage: string | null;
+  generatedAt: string;
+}
+
+export interface AiMonitoringStatusResponse {
+  monitoringState: 'ACTIVE' | 'PAUSED';
+  aiProviderConfigured: boolean;
+  model: string;
+  lastMonitoredAt: string | null;
+  nextScheduledReport: {
+    reportType: MonitoringReportType;
+    scheduledFor: string;
+  } | null;
+  schedule: AiMonitoringScheduleSettings;
+  liveMetrics: AiMonitoringMetrics;
+  latestReport: AiMonitoringReportRecord | null;
+  canGenerate: boolean;
+  canEditSchedule: boolean;
+}

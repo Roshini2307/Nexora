@@ -146,11 +146,20 @@ export class TasksService {
       mine?: boolean;
       overdue?: boolean;
       search?: string;
+      sortBy?: 'dueDate' | 'priority' | 'status' | 'progress' | 'updatedAt' | 'createdAt' | 'title';
+      sortOrder?: 'asc' | 'desc';
+      page?: number;
+      limit?: number;
     },
   ) {
     const isAdmin = user.role === WorkspaceRole.ADMIN;
 
     const now = new Date();
+    const sortBy = filters.sortBy ?? 'dueDate';
+    const sortOrder = filters.sortOrder ?? 'asc';
+    const take = filters.limit ? Math.min(Math.max(filters.limit, 1), 100) : undefined;
+    const skip =
+      filters.page && take ? Math.max(filters.page - 1, 0) * take : undefined;
 
     return this.prisma.task.findMany({
       where: {
@@ -211,7 +220,12 @@ export class TasksService {
           },
         },
       },
-      orderBy: [{ dueDate: 'asc' }, { updatedAt: 'desc' }],
+      orderBy:
+        sortBy === 'dueDate'
+          ? [{ dueDate: sortOrder }, { updatedAt: 'desc' }]
+          : [{ [sortBy]: sortOrder }],
+      ...(take !== undefined ? { take } : {}),
+      ...(skip !== undefined ? { skip } : {}),
     });
   }
 
@@ -235,8 +249,21 @@ export class TasksService {
     if (projectId) {
       const project = await this.prisma.project.findFirst({
         where: { id: projectId, workspaceId: actor.workspaceId },
+        include: { members: true },
       });
       if (!project) throw new NotFoundException('Target project not found.');
+      if (actor.role === WorkspaceRole.MANAGER) {
+        const member = project.members.find((m) => m.userId === actor.id);
+        if (
+          project.managerId !== actor.id &&
+          member?.projectRole !== ProjectRole.OWNER &&
+          member?.projectRole !== ProjectRole.EDITOR
+        ) {
+          throw new ForbiddenException(
+            'Managers can only create tasks in projects assigned to their responsibility.',
+          );
+        }
+      }
     }
 
     if (milestoneId && projectId) {
@@ -450,6 +477,22 @@ export class TasksService {
       await this.ensureNoBlockingDependencies(id, dto.status);
     }
 
+    const nextStart =
+      dto.startDate !== undefined
+        ? dto.startDate
+          ? new Date(dto.startDate)
+          : null
+        : existing.startDate;
+    const nextDue =
+      dto.dueDate !== undefined
+        ? dto.dueDate
+          ? new Date(dto.dueDate)
+          : null
+        : existing.dueDate;
+    if (nextStart && nextDue && nextDue < nextStart) {
+      throw new BadRequestException('Due date cannot precede start date.');
+    }
+
     const nextProgress =
       dto.status === TaskStatus.DONE
         ? 100
@@ -523,7 +566,7 @@ export class TasksService {
   }
 
   async assign(actor: AuthContextUser, id: string, dto: AssignTaskDto) {
-    const existing = await this.assertTaskViewAccess(actor, id);
+    const existing = await this.assertTaskEditAccess(actor, id);
 
     if (dto.assignedToId) {
       await this.verifyWorkspaceMember(actor.workspaceId, dto.assignedToId);
@@ -601,7 +644,7 @@ export class TasksService {
   }
 
   async archive(actor: AuthContextUser, id: string) {
-    const existing = await this.assertTaskViewAccess(actor, id);
+    const existing = await this.assertTaskEditAccess(actor, id);
     await this.prisma.task.update({
       where: { id },
       data: { archivedAt: new Date() },

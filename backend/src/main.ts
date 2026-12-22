@@ -17,6 +17,7 @@ async function bootstrap(): Promise<void> {
 
   app.enableCors({
     origin: config.get<string>('FRONTEND_URL') ?? 'http://localhost:3000',
+
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],

@@ -18,12 +18,14 @@ import {
   TaskStatusBadge,
 } from '@/components/ui/status-badge';
 import { useAuth } from '@/hooks/use-auth';
-import { API_BASE, apiFetch } from '@/lib/api';
+import { useToast } from '@/hooks/use-toast';
+import { apiFetch, downloadWithAuth } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import type { ProjectRecord, TaskRecord, UserSummary } from '@/types/nexora';
 
 export default function ReportsPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const isPrivileged = user?.role === 'ADMIN' || user?.role === 'MANAGER';
 
   const [startDate, setStartDate] = useState('');
@@ -88,9 +90,22 @@ export default function ReportsPage() {
     enabled: isPrivileged,
   });
 
-  const exportUrl = `${API_BASE}/reports/export.csv${
+  const exportPath = `/reports/export.csv${
     queryString ? `?${queryString}` : ''
   }`;
+
+  async function handleExportCsv() {
+    try {
+      await downloadWithAuth(exportPath, 'nexora-report.csv');
+      toast({ title: 'CSV report exported', variant: 'success' });
+    } catch (err) {
+      toast({
+        title: 'Export failed',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -109,12 +124,10 @@ export default function ReportsPage() {
             <Printer className="h-4 w-4" />
             Print / Save PDF
           </Button>
-          <a href={exportUrl}>
-            <Button variant="primary" size="sm">
-              <Download className="h-4 w-4" />
-              Export CSV
-            </Button>
-          </a>
+          <Button variant="primary" size="sm" onClick={handleExportCsv}>
+            <Download className="h-4 w-4" />
+            Export CSV
+          </Button>
         </div>
       </div>
 

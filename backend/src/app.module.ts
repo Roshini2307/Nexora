@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ActivityLogsModule } from './activity-logs/activity-logs.module';
 import { AttachmentsModule } from './attachments/attachments.module';
 import { AuthModule } from './auth/auth.module';
@@ -21,6 +22,7 @@ import { ReportsModule } from './reports/reports.module';
 import { TasksModule } from './tasks/tasks.module';
 import { UsersModule } from './users/users.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
+import { AiMonitoringModule } from './modules/ai-monitoring/ai-monitoring.module';
 
 @Module({
   imports: [
@@ -34,6 +36,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
         limit: 120,
       },
     ]),
+    ScheduleModule.forRoot(),
     PrismaModule,
     ActivityLogsModule,
     RealtimeModule,
@@ -50,6 +53,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
     AttachmentsModule,
     DependenciesModule,
     ReportsModule,
+    AiMonitoringModule,
   ],
   providers: [
     {

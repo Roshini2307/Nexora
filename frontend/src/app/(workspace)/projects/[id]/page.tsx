@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/status-badge';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { API_BASE, apiFetch, ensureCsrfToken } from '@/lib/api';
+import { API_BASE, apiFetch, downloadWithAuth, ensureCsrfToken } from '@/lib/api';
 import { cn, formatDate, formatDateTime } from '@/lib/utils';
 import type {
   AttachmentRecord,
@@ -133,6 +133,13 @@ export default function ProjectDetailPage() {
       setMsDesc('');
       setMsDueDate('');
     },
+    onError: (err) => {
+      toast({
+        title: 'Could not create milestone',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    },
   });
 
   const updateProject = useMutation({
@@ -152,6 +159,13 @@ export default function ProjectDetailPage() {
       toast({ title: 'Project updated', variant: 'success' });
       setEditModalOpen(false);
     },
+    onError: (err) => {
+      toast({
+        title: 'Could not update project',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    },
   });
 
   const archiveProject = useMutation({
@@ -160,6 +174,13 @@ export default function ProjectDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       toast({ title: 'Project archived', variant: 'info' });
       router.push('/projects');
+    },
+    onError: (err) => {
+      toast({
+        title: 'Could not archive project',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
     },
   });
 
@@ -174,6 +195,13 @@ export default function ProjectDetailPage() {
       setAddMemberUserId('');
       toast({ title: 'Project member updated', variant: 'success' });
     },
+    onError: (err) => {
+      toast({
+        title: 'Could not update member',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    },
   });
 
   const removeMemberMutation = useMutation({
@@ -182,6 +210,13 @@ export default function ProjectDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['project', id] });
       toast({ title: 'Member removed', variant: 'info' });
+    },
+    onError: (err) => {
+      toast({
+        title: 'Could not remove member',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
     },
   });
 
@@ -194,6 +229,13 @@ export default function ProjectDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments', 'project', id] });
       setCommentBody('');
+    },
+    onError: (err) => {
+      toast({
+        title: 'Could not post comment',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
     },
   });
 
@@ -534,14 +576,58 @@ export default function ProjectDetailPage() {
                 ) : (
                   ((project as unknown as { attachments?: AttachmentRecord[] }).attachments ?? []).map(
                     (att) => (
-                      <a
+                      <div
                         key={att.id}
-                        href={`${API_BASE}/attachments/${att.id}/download`}
-                        className="flex items-center justify-between rounded-xl border border-blue-400/20 bg-[#050E26]/75 px-3 py-2 text-xs hover:border-blue-300/45"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-blue-400/20 bg-[#050E26]/75 px-3 py-2 text-xs"
                       >
-                        <span className="truncate text-white">{att.filename}</span>
-                        <Download className="h-3.5 w-3.5 shrink-0 text-nexora-brightBlue" />
-                      </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadWithAuth(
+                              `/attachments/${att.id}/download`,
+                              att.filename,
+                            ).catch((err) =>
+                              toast({
+                                title: 'Download failed',
+                                description:
+                                  err instanceof Error ? err.message : 'Error',
+                                variant: 'error',
+                              }),
+                            )
+                          }
+                          className="flex items-center gap-2 truncate text-white hover:text-nexora-brightBlue text-left flex-1 min-w-0"
+                        >
+                          <Download className="h-3.5 w-3.5 shrink-0 text-nexora-brightBlue" />
+                          <span className="truncate">{att.filename}</span>
+                        </button>
+                        {canManage && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await apiFetch(`/attachments/${att.id}`, {
+                                  method: 'DELETE',
+                                });
+                                queryClient.invalidateQueries({
+                                  queryKey: ['project', id],
+                                });
+                                toast({ title: 'File deleted', variant: 'info' });
+                              } catch (err) {
+                                toast({
+                                  title: 'Could not delete',
+                                  description:
+                                    err instanceof Error ? err.message : 'Error',
+                                  variant: 'error',
+                                });
+                              }
+                            }}
+                            aria-label={`Delete ${att.filename}`}
+                            className="text-nexora-textMuted hover:text-rose-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     ),
                   )
                 )}

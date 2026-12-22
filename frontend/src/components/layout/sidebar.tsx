@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   Bell,
+  Bot,
   CalendarDays,
   CheckSquare,
   FolderKanban,
@@ -27,6 +28,7 @@ interface NavGroup {
     href: string;
     icon: React.ComponentType<{ className?: string }>;
     employeeOnly?: boolean;
+    adminSideOnly?: boolean;
   }>;
 }
 
@@ -56,6 +58,12 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Team', href: '/team', icon: Users },
       { label: 'Reports', href: '/reports', icon: BarChart3 },
+      {
+        label: 'AI Monitoring',
+        href: '/ai-monitoring',
+        icon: Bot,
+        adminSideOnly: true,
+      },
       { label: 'Notifications', href: '/notifications', icon: Bell },
     ],
   },
@@ -115,7 +123,9 @@ export function Sidebar({
       >
         {NAV_GROUPS.map((group) => {
           const visibleItems = group.items.filter(
-            (item) => !item.employeeOnly || isEmployee,
+            (item) =>
+              (!item.employeeOnly || isEmployee) &&
+              (!item.adminSideOnly || !isEmployee),
           );
           if (visibleItems.length === 0) return null;
 

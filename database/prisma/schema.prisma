@@ -92,6 +92,19 @@ enum NotificationType {
   PROJECT_MEMBER_ADDED
 }
 
+enum MonitoringReportType {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum MonitoringReportStatus {
+  PENDING
+  COMPLETED
+  FALLBACK
+  FAILED
+}
+
 model User {
   id            String   @id @default(uuid())
   name          String
@@ -119,8 +132,9 @@ model User {
   reviewedUpdates   DailyWorkUpdate[] @relation("UpdateReviewer")
   comments          Comment[]
   attachments       Attachment[]
-  activityLogs      ActivityLog[]
-  notifications     Notification[]
+  activityLogs        ActivityLog[]
+  notifications       Notification[]
+  aiMonitoringReports AiMonitoringReport[] @relation("AiReportGenerator")
 
   @@map("users")
 }
@@ -142,8 +156,9 @@ model Workspace {
   dailyUpdates DailyWorkUpdate[]
   comments     Comment[]
   attachments  Attachment[]
-  activityLogs ActivityLog[]
-  notifications Notification[]
+  activityLogs        ActivityLog[]
+  notifications       Notification[]
+  aiMonitoringReports AiMonitoringReport[]
 
   @@map("workspaces")
 }
@@ -456,4 +471,27 @@ model Notification {
 
   @@index([recipientId, readAt, createdAt])
   @@map("notifications")
+}
+
+model AiMonitoringReport {
+  id            String                 @id @default(uuid())
+  workspaceId   String                 @map("workspace_id")
+  reportType    MonitoringReportType   @map("report_type")
+  periodStart   DateTime               @map("period_start")
+  periodEnd     DateTime               @map("period_end")
+  content       Json
+  summaryText   String                 @map("summary_text")
+  status        MonitoringReportStatus @default(PENDING)
+  triggerSource String                 @default("MANUAL") @map("trigger_source")
+  generatedById String?                @map("generated_by_id")
+  errorMessage  String?                @map("error_message")
+  generatedAt   DateTime               @default(now()) @map("generated_at")
+  createdAt     DateTime               @default(now()) @map("created_at")
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  generatedBy User?     @relation("AiReportGenerator", fields: [generatedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, reportType, generatedAt])
+  @@index([workspaceId, status])
+  @@map("ai_monitoring_reports")
 }

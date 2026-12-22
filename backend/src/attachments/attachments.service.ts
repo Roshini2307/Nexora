@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { WorkspaceRole } from '@prisma/client';
+import { ProjectRole, WorkspaceRole } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
@@ -72,7 +72,21 @@ export class AttachmentsService {
     if (target.taskId) {
       await this.tasksService.assertTaskEditAccess(actor, target.taskId);
     } else if (target.projectId) {
-      await this.projectsService.assertProjectAccess(actor, target.projectId);
+      const project = await this.projectsService.assertProjectAccess(
+        actor,
+        target.projectId,
+      );
+      if (actor.role !== WorkspaceRole.ADMIN) {
+        const member = project.members.find((m) => m.userId === actor.id);
+        if (
+          project.managerId !== actor.id &&
+          (!member || member.projectRole === ProjectRole.VIEWER)
+        ) {
+          throw new ForbiddenException(
+            'Project viewers or non-members cannot upload project files.',
+          );
+        }
+      }
     }
 
     const safeExt = path.extname(file.originalname).replace(/[^a-zA-Z0-9.]/g, '').slice(0, 12);

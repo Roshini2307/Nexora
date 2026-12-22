@@ -105,9 +105,22 @@ export class ProjectsService {
 
   async list(
     user: AuthContextUser,
-    filters?: { status?: ProjectStatus; search?: string; includeArchived?: boolean },
+    filters?: {
+      status?: ProjectStatus;
+      search?: string;
+      includeArchived?: boolean;
+      sortBy?: 'name' | 'dueDate' | 'updatedAt' | 'createdAt';
+      sortOrder?: 'asc' | 'desc';
+      page?: number;
+      limit?: number;
+    },
   ) {
     const isAdmin = user.role === WorkspaceRole.ADMIN;
+    const sortBy = filters?.sortBy ?? 'updatedAt';
+    const sortOrder = filters?.sortOrder ?? 'desc';
+    const take = filters?.limit ? Math.min(Math.max(filters.limit, 1), 100) : undefined;
+    const skip =
+      filters?.page && take ? Math.max(filters.page - 1, 0) * take : undefined;
 
     const projects = await this.prisma.project.findMany({
       where: {
@@ -147,7 +160,9 @@ export class ProjectsService {
           select: { tasks: true, milestones: true, members: true },
         },
       },
-      orderBy: [{ updatedAt: 'desc' }],
+      orderBy: [{ [sortBy]: sortOrder }],
+      ...(take !== undefined ? { take } : {}),
+      ...(skip !== undefined ? { skip } : {}),
     });
 
     return projects.map((p) => {
@@ -313,6 +328,14 @@ export class ProjectsService {
           where: { archivedAt: null },
           select: { status: true, dueDate: true, progress: true },
         },
+        attachments: {
+          include: {
+            uploader: {
+              select: { id: true, name: true, email: true, avatarUrl: true },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
       },
     });
 
@@ -352,6 +375,22 @@ export class ProjectsService {
 
   async update(actor: AuthContextUser, id: string, dto: UpdateProjectDto) {
     const existing = await this.assertProjectManageAccess(actor, id);
+
+    const nextStart =
+      dto.startDate !== undefined
+        ? dto.startDate
+          ? new Date(dto.startDate)
+          : null
+        : existing.startDate;
+    const nextDue =
+      dto.dueDate !== undefined
+        ? dto.dueDate
+          ? new Date(dto.dueDate)
+          : null
+        : existing.dueDate;
+    if (nextStart && nextDue && nextDue < nextStart) {
+      throw new BadRequestException('Project due date cannot precede start date.');
+    }
 
     if (dto.managerId) {
       await this.ensureWorkspaceUsers(actor.workspaceId, [dto.managerId]);

@@ -10,14 +10,14 @@ export class ActivityLogsController {
   constructor(private readonly activityLogs: ActivityLogsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List workspace audit activity logs' })
+  @ApiOperation({ summary: 'List permitted workspace audit activity logs' })
   async list(
     @CurrentUser() user: AuthContextUser,
     @Query('entityType') entityType?: string,
     @Query('entityId') entityId?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.activityLogs.list(user.workspaceId, {
+    return this.activityLogs.listForUser(user, {
       entityType,
       entityId,
       limit: limit ? Number(limit) : undefined,
